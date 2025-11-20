@@ -9,17 +9,11 @@ import java.util.UUID;
 public class Issue {
     @Id
     @Column(columnDefinition = "BINARY(16)")
-    @GeneratedValue(strategy = GenerationType.UUID)
-    private UUID id;
+    private UUID id = UUID.randomUUID();
     private String title;
     private String description;
     @Enumerated(EnumType.STRING)
     private IssueStatus status;
-
-    @PrePersist
-    protected void init() {
-        this.id = UUID.randomUUID();
-    }
 
     protected Issue() {
     }
