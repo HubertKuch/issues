@@ -46,6 +46,10 @@ public class Issue {
         return status;
     }
 
+    public void changeStatus(IssueStatus newStatus) {
+        this.status = newStatus;
+    }
+
     protected void setStatus(IssueStatus status) {
         this.status = status;
     }

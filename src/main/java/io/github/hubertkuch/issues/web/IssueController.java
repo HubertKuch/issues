@@ -10,6 +10,13 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
+import java.util.NoSuchElementException;
+import java.util.UUID;
+
+import io.github.hubertkuch.issues.domain.model.IssueStatus;
+import io.github.hubertkuch.issues.web.dto.StatusDto;
+import io.github.hubertkuch.issues.web.dto.ChangeStatusRequest;
+
 
 @RestController
 @RequestMapping("/api/issues")
@@ -32,5 +39,17 @@ public class IssueController {
     @GetMapping
     public ResponseEntity<List<IssueDto>> getAllIssues() {
         return ResponseEntity.ok(issueService.getAllIssues());
+    }
+
+    @PutMapping("/{id}/status")
+    public ResponseEntity<IssueDto> changeIssueStatus(@PathVariable UUID id, @RequestBody @Valid ChangeStatusRequest request) {
+        try {
+            IssueStatus newStatus = IssueStatus.valueOf(request.newStatus().toUpperCase());
+            return ResponseEntity.ok(issueService.changeIssueStatus(id, newStatus));
+        } catch (NoSuchElementException e) {
+            return ResponseEntity.notFound().build();
+        } catch (IllegalArgumentException e) {
+            return ResponseEntity.badRequest().build();
+        }
     }
 }
