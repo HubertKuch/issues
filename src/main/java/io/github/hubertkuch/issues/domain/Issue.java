@@ -9,19 +9,32 @@ import java.util.UUID;
 public class Issue {
     @Id
     @Column(columnDefinition = "BINARY(16)")
+    @GeneratedValue(strategy = GenerationType.UUID)
     private UUID id = UUID.randomUUID();
     private String title;
     private String description;
     @Enumerated(EnumType.STRING)
     private IssueStatus status;
 
+    @PrePersist
+    protected void init() {
+        if (this.id == null) {
+            this.id = UUID.randomUUID();
+        }
+    }
+
     protected Issue() {
+        // For JPA
     }
 
     public Issue(String title, String description) {
+        this(title, description, IssueStatus.TODO);
+    }
+
+    public Issue(String title, String description, IssueStatus status) {
         this.title = title;
         this.description = description;
-        this.status = IssueStatus.TODO;
+        this.status = status;
     }
 
     public UUID getId() {

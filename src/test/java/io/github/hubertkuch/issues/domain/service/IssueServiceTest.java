@@ -52,7 +52,7 @@ class IssueServiceTest {
         String description = "Test Description";
 
         // when
-        IssueDto createdIssue = issueService.createIssue(title, description);
+        IssueDto createdIssue = issueService.createIssue(title, description, IssueStatus.TODO);
 
         // then
         assertThat(createdIssue.id()).isNotNull();
@@ -64,8 +64,8 @@ class IssueServiceTest {
     @Transactional
     void shouldGetAllIssues() {
         // given
-        issueService.createIssue("Issue 1", "Desc 1");
-        issueService.createIssue("Issue 2", "Desc 2");
+        issueService.createIssue("Issue 1", "Desc 1", IssueStatus.TODO);
+        issueService.createIssue("Issue 2", "Desc 2", IssueStatus.TODO);
 
         // when
         List<IssueDto> issues = issueService.getAllIssues();
@@ -99,7 +99,7 @@ class IssueServiceTest {
     @Transactional
     void shouldChangeIssueStatus() {
         // given
-        IssueDto createdIssue = issueService.createIssue("Test Issue", "Test Description");
+        IssueDto createdIssue = issueService.createIssue("Test Issue", "Test Description", IssueStatus.TODO);
 
         // when
         IssueDto updatedIssue = issueService.changeIssueStatus(createdIssue.id(), IssueStatus.IN_PROGRESS);
@@ -122,7 +122,7 @@ class IssueServiceTest {
     @Transactional
     void shouldChangeIssueStatusToSameStatus() {
         // given
-        IssueDto createdIssue = issueService.createIssue("Test Issue", "Test Description");
+        IssueDto createdIssue = issueService.createIssue("Test Issue", "Test Description", IssueStatus.TODO);
 
         // when
         IssueDto updatedIssue = issueService.changeIssueStatus(createdIssue.id(), IssueStatus.TODO);

@@ -7,33 +7,29 @@ import io.github.hubertkuch.issues.web.dto.StatusDto;
 import io.github.hubertkuch.issues.web.mapper.IssueMapper;
 import org.springframework.stereotype.Service;
 
-import java.util.Arrays;
-import java.util.List;
-import java.util.NoSuchElementException;
-import java.util.Optional;
-import java.util.UUID;
-import java.util.concurrent.CopyOnWriteArrayList;
+import java.util.*;
+import java.util.concurrent.ConcurrentHashMap;
 import java.util.stream.Collectors;
 
 @Service
 public class IssueService {
 
-    private final List<Issue> issues = new CopyOnWriteArrayList<>();
+    private final ConcurrentHashMap<UUID, Issue> issues = new ConcurrentHashMap<>();
     private final IssueMapper issueMapper;
 
     public IssueService(IssueMapper issueMapper) {
         this.issueMapper = issueMapper;
+
     }
 
-    public IssueDto createIssue(String title, String description) {
-        var issue = new Issue(title, description);
-        issues.add(issue);
-
+    public IssueDto createIssue(String title, String description, IssueStatus status) {
+        Issue issue = new Issue(title, description, status);
+        issues.put(issue.getId(), issue);
         return issueMapper.toDto(issue);
     }
 
     public List<IssueDto> getAllIssues() {
-        return issueMapper.toDto(issues);
+        return issueMapper.toDto(new ArrayList<>(issues.values()));
     }
 
     public List<StatusDto> getAllIssueStatuses() {
@@ -43,21 +39,19 @@ public class IssueService {
     }
     
     public IssueDto changeIssueStatus(UUID issueId, IssueStatus newStatus) {
-        Optional<Issue> optionalIssue = issues.stream()
-                .filter(i -> i.getId().equals(issueId))
-                .findFirst();
+        Issue issue = issues.get(issueId);
 
-        if (optionalIssue.isEmpty()) {
+        if (issue == null) {
             throw new NoSuchElementException("Issue with id " + issueId + " not found.");
         }
 
-        Issue issue = optionalIssue.get();
         issue.changeStatus(newStatus);
+        issues.put(issueId, issue);
         return issueMapper.toDto(issue);
     }
 
     public List<IssueDto> getIssuesByStatus(IssueStatus status) {
-        return issueMapper.toDto(issues.stream()
+        return issueMapper.toDto(issues.values().stream()
                 .filter(issue -> issue.getStatus().equals(status))
                 .collect(Collectors.toList()));
     }

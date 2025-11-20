@@ -28,7 +28,7 @@ public class IssueController {
 
     @PostMapping
     public ResponseEntity<IssueDto> createIssue(@Valid @RequestBody CreateIssueRequest request) {
-        var createdIssue = issueService.createIssue(request.title(), request.description());
+        var createdIssue = issueService.createIssue(request.title(), request.description(), request.status());
         return new ResponseEntity<>(createdIssue, HttpStatus.CREATED);
     }
 
