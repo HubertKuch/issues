@@ -3,6 +3,7 @@ package io.github.hubertkuch.issues.web;
 import io.github.hubertkuch.issues.domain.service.IssueService;
 import io.github.hubertkuch.issues.web.dto.CreateIssueRequest;
 import io.github.hubertkuch.issues.web.dto.IssueDto;
+import io.github.hubertkuch.issues.web.dto.StatusDto;
 import jakarta.validation.Valid;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
@@ -34,6 +35,11 @@ public class IssueController {
     @GetMapping
     public ResponseEntity<List<IssueDto>> getAllIssues() {
         return ResponseEntity.ok(issueService.getAllIssues());
+    }
+
+    @GetMapping("/statuses")
+    public ResponseEntity<List<StatusDto>> getAllIssueStatuses() {
+        return ResponseEntity.ok(issueService.getAllIssueStatuses());
     }
 
     @PutMapping("/{id}/status")

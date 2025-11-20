@@ -1,37 +1,101 @@
-import { useState } from 'react';
-import {type Issue, IssueStatus} from '../types';
-
-const initialIssues: Issue[] = [
-	{ id: 'a1b2c3d4-e5f6-7890-1234-567890abcdef', title: 'Implement User Authentication', description: 'Set up login and registration pages using JWT.', status: IssueStatus.TODO },
-	{ id: 'b2c3d4e5-f6a7-8901-2345-67890abcdef1', title: 'Design Database Schema', description: 'Define tables for users, issues, and comments.', status: IssueStatus.TODO },
-	{ id: 'c3d4e5f6-a7b8-9012-3456-7890abcdef12', title: 'Develop API Endpoints', description: 'Create RESTful endpoints for issue management.', status: IssueStatus.IN_PROGRESS },
-	{ id: 'd4e5f6a7-b8c9-0123-4567-890abcdef123', title: 'Setup CI/CD Pipeline', description: 'Configure GitHub Actions for automated testing and deployment.', status: IssueStatus.DONE },
-];
+import { useState, useEffect } from 'react';
+import { type Issue, IssueStatus, type Status } from '../types';
 
 export const useIssues = () => {
-	const [issues, setIssues] = useState<Issue[]>(initialIssues);
+    const [issues, setIssues] = useState<Issue[]>([]);
+    const [allStatuses, setAllStatuses] = useState<Status[]>([]);
+    const [filteredStatus, setFilteredStatus] = useState<IssueStatus | 'ALL'>('ALL');
+    const [loading, setLoading] = useState(true);
+    const [error, setError] = useState<string | null>(null);
 
-	const addIssue = (title: string, description: string) => {
-		const newIssue: Issue = {
-			id: crypto.randomUUID(),
-			title,
-			description,
-			status: IssueStatus.TODO,
-		};
-		setIssues(prevIssues => [newIssue, ...prevIssues]);
-	};
+    useEffect(() => {
+        const fetchInitialData = async () => {
+            try {
+                setLoading(true);
+                const [issuesResponse, statusesResponse] = await Promise.all([
+                    fetch('http://localhost:8080/api/issues'),
+                    fetch('http://localhost:8080/api/issues/statuses')
+                ]);
 
-	const updateIssueStatus = (id: string, status: IssueStatus) => {
-		setIssues(prevIssues =>
-			prevIssues.map(issue =>
-				issue.id === id ? { ...issue, status } : issue
-			)
-		);
-	};
+                if (!issuesResponse.ok) throw new Error(`HTTP error! status: ${issuesResponse.status}`);
+                if (!statusesResponse.ok) throw new Error(`HTTP error! status: ${statusesResponse.status}`);
 
-	return {
-		issues,
-		addIssue,
-		updateIssueStatus,
-	};
+                const issuesData: Issue[] = await issuesResponse.json();
+                const statusesData: Status[] = await statusesResponse.json();
+
+                setIssues(issuesData);
+                setAllStatuses(statusesData);
+            } catch (err) {
+                setError((err as Error).message);
+            } finally {
+                setLoading(false);
+            }
+        };
+
+        fetchInitialData();
+    }, []);
+
+    const addIssue = async (title: string, description: string, status: IssueStatus) => {
+        try {
+            const response = await fetch('http://localhost:8080/api/issues', {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                },
+                body: JSON.stringify({ title, description, status }),
+            });
+
+            if (!response.ok) throw new Error(`HTTP error! status: ${response.status}`);
+
+            const newIssue: Issue = await response.json();
+            setIssues(prevIssues => [newIssue, ...prevIssues]);
+        } catch (err) {
+            setError((err as Error).message);
+        }
+    };
+
+    const updateIssueStatus = async (id: string, newStatus: IssueStatus) => {
+        try {
+            const response = await fetch(`http://localhost:8080/api/issues/${id}/status`, {
+                method: 'PUT',
+                headers: {
+                    'Content-Type': 'application/json',
+                },
+                body: JSON.stringify({ newStatus: newStatus }),
+            });
+
+            if (!response.ok) {
+                const errorData = await response.json();
+                throw new Error(`HTTP error! status: ${response.status} - ${errorData.message || response.statusText}`);
+            }
+
+            const updatedIssue: Issue = await response.json();
+            setIssues(prevIssues =>
+                prevIssues.map(issue =>
+                    issue.id === id ? updatedIssue : issue
+                )
+            );
+        } catch (err) {
+            setError((err as Error).message);
+        }
+    };
+
+    const handleFilterChange = (status: IssueStatus | 'ALL') => {
+        setFilteredStatus(status);
+    };
+
+    const filteredIssues = filteredStatus === 'ALL'
+        ? issues
+        : issues.filter(issue => issue.status === filteredStatus);
+
+    return {
+        issues: filteredIssues,
+        allStatuses,
+        filteredStatus,
+        setFilteredStatus: handleFilterChange,
+        addIssue,
+        updateIssueStatus,
+        loading,
+        error,
+    };
 };

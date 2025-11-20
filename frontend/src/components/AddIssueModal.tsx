@@ -1,15 +1,17 @@
-
 import React, { useState, useEffect } from 'react';
+import { IssueStatus, type Status } from '../types';
 
 interface AddIssueModalProps {
 	isOpen: boolean;
 	onClose: () => void;
-	onSave: (title: string, description: string) => void;
+	onSave: (title: string, description: string, status: IssueStatus) => void;
+	allStatuses: Status[];
 }
 
-const AddIssueModal: React.FC<AddIssueModalProps> = ({ isOpen, onClose, onSave }) => {
+const AddIssueModal: React.FC<AddIssueModalProps> = ({ isOpen, onClose, onSave, allStatuses }) => {
 	const [title, setTitle] = useState('');
 	const [description, setDescription] = useState('');
+	const [selectedStatus, setSelectedStatus] = useState<IssueStatus>(IssueStatus.TODO);
 
 	useEffect(() => {
 		if (isOpen) {
@@ -22,16 +24,16 @@ const AddIssueModal: React.FC<AddIssueModalProps> = ({ isOpen, onClose, onSave }
 	}, [isOpen]);
 
 	useEffect(() => {
-		// Reset form when modal is closed
 		if (!isOpen) {
 			setTitle('');
 			setDescription('');
+			setSelectedStatus(IssueStatus.TODO);
 		}
 	}, [isOpen]);
 
 	const handleSave = () => {
 		if (title.trim() && description.trim()) {
-			onSave(title, description);
+			onSave(title, description, selectedStatus);
 		}
 	};
 
@@ -68,6 +70,22 @@ const AddIssueModal: React.FC<AddIssueModalProps> = ({ isOpen, onClose, onSave }
 							value={description}
 							onChange={(e) => setDescription(e.target.value)}
 						></textarea>
+					</div>
+					<div>
+						<label className="label">
+							<span className="label-text">Status</span>
+						</label>
+						<select
+							className="select select-bordered w-full"
+							value={selectedStatus}
+							onChange={(e) => setSelectedStatus(e.target.value as IssueStatus)}
+						>
+							{allStatuses.map((status) => (
+								<option key={status.name} value={status.name}>
+									{status.name.replace(/_/g, ' ')}
+								</option>
+							))}
+						</select>
 					</div>
 					<div className="modal-action">
 						<button className="btn btn-ghost" onClick={handleClose}>Cancel</button>
