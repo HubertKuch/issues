@@ -37,7 +37,6 @@ dependencies {
 
 def frontendDir = "$projectDir/frontend"
 def buildDir = "$frontendDir/dist"
-def resourceDir = "$projectDir/src/main/resources/static"
 
 node {
     version = '20.11.0'
@@ -57,24 +56,19 @@ tasks.register('frontendBuild', com.github.gradle.node.npm.task.NpmTask) {
     dependsOn frontendInstall
     workingDir = file(frontendDir)
     args = ['run', 'build']
-
     inputs.files fileTree(frontendDir) {
         exclude 'node_modules', 'dist', '.gradle'
         exclude '**/*.gradle', '**/build.gradle'
     }
-
     outputs.dir file(buildDir)
 }
 
-tasks.register('copyViteAssets', Copy) {
-    dependsOn frontendBuild
-    from file(buildDir)
-    into file(resourceDir)
-    onlyIf { file(buildDir).exists() }
+tasks.register('cleanFrontendDist', Delete) {
+    delete file(buildDir)
 }
 
-tasks.register('cleanViteAssets', Delete) {
-    delete file(resourceDir)
+tasks.register('cleanFrontendNodeModules', Delete) {
+    delete file("$frontendDir/node_modules")
 }
 
 tasks.withType(JavaCompile) {
@@ -84,8 +78,8 @@ tasks.withType(JavaCompile) {
     ]
 }
 
-processResources.dependsOn copyViteAssets
-clean.dependsOn cleanViteAssets
+bootJar.finalizedBy frontendBuild, cleanFrontendDist, cleanFrontendNodeModules
+clean.dependsOn cleanFrontendDist, cleanFrontendNodeModules
 
 tasks.named('test') {
     useJUnitPlatform()
