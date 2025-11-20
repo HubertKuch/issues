@@ -27,9 +27,9 @@ public class IssueService {
     }
 
     @Transactional
-    public Issue createIssue(String title, String description) {
+    public IssueDto createIssue(String title, String description) {
         Issue issue = new Issue(title, description);
-        return issueRepository.save(issue);
+        return issueMapper.toDto(issueRepository.save(issue));
     }
 
     @Transactional(readOnly = true)
