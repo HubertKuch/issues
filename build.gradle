@@ -2,6 +2,7 @@ plugins {
     id 'java'
     id 'org.springframework.boot' version '3.5.7'
     id 'io.spring.dependency-management' version '1.1.7'
+    id 'com.github.node-gradle.node' version '7.0.1'
 }
 
 group = 'io.github.hubertkuch'
@@ -34,12 +35,57 @@ dependencies {
     testRuntimeOnly 'org.junit.platform:junit-platform-launcher'
 }
 
+def frontendDir = "$projectDir/frontend"
+def buildDir = "$frontendDir/dist"
+def resourceDir = "$projectDir/src/main/resources/static"
+
+node {
+    version = '20.11.0'
+    npmVersion = '10.2.4'
+    download = true
+}
+
+tasks.register('frontendInstall', com.github.gradle.node.npm.task.NpmTask) {
+    dependsOn nodeSetup
+    workingDir = file(frontendDir)
+    args = ['install']
+    inputs.file("$frontendDir/package.json")
+    outputs.dir("$frontendDir/node_modules")
+}
+
+tasks.register('frontendBuild', com.github.gradle.node.npm.task.NpmTask) {
+    dependsOn frontendInstall
+    workingDir = file(frontendDir)
+    args = ['run', 'build']
+
+    inputs.files fileTree(frontendDir) {
+        exclude 'node_modules', 'dist', '.gradle'
+        exclude '**/*.gradle', '**/build.gradle'
+    }
+
+    outputs.dir file(buildDir)
+}
+
+tasks.register('copyViteAssets', Copy) {
+    dependsOn frontendBuild
+    from file(buildDir)
+    into file(resourceDir)
+    onlyIf { file(buildDir).exists() }
+}
+
+tasks.register('cleanViteAssets', Delete) {
+    delete file(resourceDir)
+}
+
 tasks.withType(JavaCompile) {
     options.compilerArgs = [
             '-Amapstruct.defaultComponentModel=spring',
             "-parameters"
     ]
 }
+
+processResources.dependsOn copyViteAssets
+clean.dependsOn cleanViteAssets
 
 tasks.named('test') {
     useJUnitPlatform()
