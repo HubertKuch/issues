@@ -10,7 +10,7 @@ public class Issue {
     @Id
     @Column(columnDefinition = "BINARY(16)")
     @GeneratedValue(strategy = GenerationType.UUID)
-    private UUID id = UUID.randomUUID();
+    private UUID id;
     private String title;
     private String description;
     @Enumerated(EnumType.STRING)

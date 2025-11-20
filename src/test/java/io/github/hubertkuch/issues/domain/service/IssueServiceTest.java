@@ -3,8 +3,8 @@ package io.github.hubertkuch.issues.domain.service;
 import io.github.hubertkuch.issues.domain.model.IssueStatus;
 import io.github.hubertkuch.issues.domain.repository.IssueRepository;
 import io.github.hubertkuch.issues.web.dto.IssueDto;
-import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeAll;
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
@@ -12,22 +12,23 @@ import org.springframework.test.context.DynamicPropertyRegistry;
 import org.springframework.test.context.DynamicPropertySource;
 import org.springframework.transaction.annotation.Transactional;
 import org.testcontainers.containers.MySQLContainer;
+import org.testcontainers.junit.jupiter.Container;
+import org.testcontainers.junit.jupiter.Testcontainers;
 
 import java.util.List;
 import java.util.NoSuchElementException;
+import java.util.UUID;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 @SpringBootTest
+@Transactional
+@Testcontainers
 class IssueServiceTest {
 
+    @Container
     static MySQLContainer<?> mysqlContainer = new MySQLContainer<>("mysql:8.0");
-
-    @BeforeAll
-    static void beforeAll() {
-        mysqlContainer.start();
-    }
 
     @DynamicPropertySource
     static void databaseProperties(DynamicPropertyRegistry registry) {
@@ -42,10 +43,14 @@ class IssueServiceTest {
     private IssueService issueService;
 
     @Autowired
-    private IssueRepository issueRepository;
+    private IssueRepository issueRepository; // Re-inject IssueRepository
+
+    @BeforeEach
+    void setUp() {
+        issueRepository.deleteAll(); // Clean up before each test
+    }
 
     @Test
-    @Transactional
     void shouldCreateIssue() {
         // given
         String title = "Test Issue";
@@ -58,10 +63,10 @@ class IssueServiceTest {
         assertThat(createdIssue.id()).isNotNull();
         assertThat(createdIssue.title()).isEqualTo(title);
         assertThat(createdIssue.status()).isEqualTo(IssueStatus.TODO);
+        assertThat(issueRepository.count()).isEqualTo(1);
     }
 
     @Test
-    @Transactional
     void shouldGetAllIssues() {
         // given
         issueService.createIssue("Issue 1", "Desc 1", IssueStatus.TODO);
@@ -96,7 +101,6 @@ class IssueServiceTest {
     }
 
     @Test
-    @Transactional
     void shouldChangeIssueStatus() {
         // given
         IssueDto createdIssue = issueService.createIssue("Test Issue", "Test Description", IssueStatus.TODO);
@@ -106,6 +110,7 @@ class IssueServiceTest {
 
         // then
         assertThat(updatedIssue.status()).isEqualTo(IssueStatus.IN_PROGRESS);
+        assertThat(issueRepository.findById(createdIssue.id()).get().getStatus()).isEqualTo(IssueStatus.IN_PROGRESS);
     }
 
     @Test
@@ -119,7 +124,6 @@ class IssueServiceTest {
     }
     
     @Test
-    @Transactional
     void shouldChangeIssueStatusToSameStatus() {
         // given
         IssueDto createdIssue = issueService.createIssue("Test Issue", "Test Description", IssueStatus.TODO);
@@ -129,5 +133,6 @@ class IssueServiceTest {
 
         // then
         assertThat(updatedIssue.status()).isEqualTo(IssueStatus.TODO);
+        assertThat(issueRepository.findById(createdIssue.id()).get().getStatus()).isEqualTo(IssueStatus.TODO);
     }
 }
