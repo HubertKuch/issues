@@ -36,7 +36,7 @@ const IssueTable: React.FC<IssueTableProps> = ({ issues, onUpdateStatus }) => {
 									<button tabIndex={0} role="button" className="btn btn-ghost btn-circle btn-sm">
 										<InlineIcon icon={"mdi:dots-horizontal"} className={"text-lg"} />
 									</button>
-									<ul tabIndex={0} className="dropdown-content z-[1] menu p-2 shadow bg-base-100 rounded-box w-40">
+									<ul tabIndex={0} className="dropdown-content z-[99999] menu p-2 shadow bg-base-100 rounded-box w-40">
 										<li className="menu-title text-xs"><span>Move to</span></li>
 										{Object.values(IssueStatus).filter(s => s !== issue.status).map(status => (
 											<li key={status}>

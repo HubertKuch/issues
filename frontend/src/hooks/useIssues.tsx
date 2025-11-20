@@ -9,22 +9,32 @@ export const useIssues = () => {
     const [error, setError] = useState<string | null>(null);
 
     useEffect(() => {
-        const fetchInitialData = async () => {
+        const fetchStatuses = async () => {
+            try {
+                const statusesResponse = await fetch('http://localhost:8080/api/issues/statuses');
+                if (!statusesResponse.ok) throw new Error(`HTTP error! status: ${statusesResponse.status}`);
+                const statusesData: Status[] = await statusesResponse.json();
+                setAllStatuses(statusesData);
+            } catch (err) {
+                setError((err as Error).message);
+            }
+        };
+
+        fetchStatuses();
+    }, []);
+
+    useEffect(() => {
+        const fetchIssues = async () => {
             try {
                 setLoading(true);
-                const [issuesResponse, statusesResponse] = await Promise.all([
-                    fetch('http://localhost:8080/api/issues'),
-                    fetch('http://localhost:8080/api/issues/statuses')
-                ]);
+                const url = filteredStatus === 'ALL'
+                    ? 'http://localhost:8080/api/issues'
+                    : `http://localhost:8080/api/issues?status=${filteredStatus}`;
 
+                const issuesResponse = await fetch(url);
                 if (!issuesResponse.ok) throw new Error(`HTTP error! status: ${issuesResponse.status}`);
-                if (!statusesResponse.ok) throw new Error(`HTTP error! status: ${statusesResponse.status}`);
-
                 const issuesData: Issue[] = await issuesResponse.json();
-                const statusesData: Status[] = await statusesResponse.json();
-
                 setIssues(issuesData);
-                setAllStatuses(statusesData);
             } catch (err) {
                 setError((err as Error).message);
             } finally {
@@ -32,8 +42,8 @@ export const useIssues = () => {
             }
         };
 
-        fetchInitialData();
-    }, []);
+        fetchIssues();
+    }, [filteredStatus]); // Re-fetch issues when filter changes
 
     const addIssue = async (title: string, description: string, status: IssueStatus) => {
         try {
@@ -83,13 +93,9 @@ export const useIssues = () => {
     const handleFilterChange = (status: IssueStatus | 'ALL') => {
         setFilteredStatus(status);
     };
-
-    const filteredIssues = filteredStatus === 'ALL'
-        ? issues
-        : issues.filter(issue => issue.status === filteredStatus);
-
+    
     return {
-        issues: filteredIssues,
+        issues, // Now `issues` directly contains the filtered list
         allStatuses,
         filteredStatus,
         setFilteredStatus: handleFilterChange,

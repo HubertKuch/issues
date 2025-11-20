@@ -51,4 +51,9 @@ public class IssueService {
         issue.changeStatus(newStatus);
         return issueMapper.toDto(issueRepository.save(issue));
     }
+
+    @Transactional(readOnly = true)
+    public List<IssueDto> getIssuesByStatus(IssueStatus status) {
+        return issueMapper.toDto(issueRepository.findAllByStatus(status));
+    }
 }

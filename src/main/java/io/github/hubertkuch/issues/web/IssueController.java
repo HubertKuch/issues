@@ -33,7 +33,10 @@ public class IssueController {
     }
 
     @GetMapping
-    public ResponseEntity<List<IssueDto>> getAllIssues() {
+    public ResponseEntity<List<IssueDto>> getAllIssues(@RequestParam(required = false) IssueStatus status) {
+        if (status != null) {
+            return ResponseEntity.ok(issueService.getIssuesByStatus(status));
+        }
         return ResponseEntity.ok(issueService.getAllIssues());
     }
 
